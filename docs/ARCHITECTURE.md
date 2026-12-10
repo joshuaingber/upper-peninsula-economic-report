@@ -36,7 +36,7 @@ components/
   top_counties.py               # Largest County Economies — grouped bar comparing YoY jobs/establishments/wages for the top N
   employment_trends.py          # Side-by-side line charts — raw + STL trend + 2-quarter linear projection for employment and salary
   growth_quadrant.py            # Industry Landscape — YoY employment × YoY wage growth; bubbles colored by industry domain; 4 tinted quadrants
-  firm_formation.py             # Firm Openings & Closings — quarterly establishment churn aggregated from industry-level QoQ deltas
+  firm_formation.py             # Change in Business Establishments — quarterly establishment churn aggregated from industry-level QoQ deltas
   employment_treemap.py         # Workforce Composition — treemap of private employment by NAICS sector, colored by industry domain
   county_AI_risk_score.py       # AI vulnerability histogram weighted by county sector employment
 utils/
@@ -75,7 +75,7 @@ The selected county renders 6 sections:
 | 3 | Workforce Composition | `employment_treemap.py` | Treemap — sectors sized by private employment, colored by industry domain; hover shows employment, establishments, average salary, share. Year buttons switch the snapshot back to 2019. |
 | 4 | AI Vulnerability by Sector | `county_AI_risk_score.py` | Worker-weighted histogram of MIT sector vulnerability ratings, with an employment-weighted average and accessible data table |
 | 5 | Industry Landscape | `growth_quadrant.py` | Bubble scatter — YoY employment × YoY wage growth |
-| 6 | Firm Openings & Closings | `firm_formation.py` | Stacked-relative bar — QoQ establishment additions vs. losses per quarter, with net line + dashed U.S. benchmark overlay |
+| 6 | Change in Business Establishments | `firm_formation.py` | Stacked-relative bar — QoQ establishment additions vs. losses per quarter, with net line + dashed U.S. benchmark overlay |
 
 ## Counties
 
@@ -154,6 +154,8 @@ The dashboard is live at the URL above. Per the June 2026 fork, it is being embe
 ## Change Log
 
 *Entries below the NMU fork describe the upstream South Florida Economic Report and are retained for lineage; the current geography/branding is the Upper Peninsula / NMU.*
+
+**2026-12-10** — Relabeled the firm-formation section "Change in Business Establishments" (heading, embed `<title>`/`<h1>`, legend, hover, data-table headers, narrative). A reader summed the red bars for Chippewa County and took them as 32 business closures; the net change was −24. The methodology note now opens by saying the bars are not openings and closings and should not be summed across quarters, and the narrative says "establishments", not "firms". Embed filenames are unchanged (`<county>/firm-formation.html`), so CEEE iframes pick up the new text without edits.
 
 **2026-11-24** — Reviewer fixes. (1) The U.P.-wide AI vulnerability page was empty because the MIT ratings join is keyed by county; `merge_mit_ai_safety_sector_rating_with_qcew` now appends an "Upper Peninsula" rollup (84,217 rated workers, weighted average 3.58 as of 2026 Q1). (2) The AI charts relabel MIT categories that span several NAICS sectors (`AI_TARGET_DISPLAY_LABELS`; e.g. "Agriculture" → "Goods-Producing", which covers NAICS 11, 21, 22, 23, 31–33), with a NAICS footnote generated from `TARGET_CODE_TO_NAICS`. (3) U.P. aggregate year-over-year changes (`data/aggregate_dataframe.py`) now use a matched sample: only counties published by BLS in both quarters. Disclosure changes no longer read as growth (2026 Q1 private Health Care went from +83.2% to +9.7%, Other Services from −26.4% to −1.7%). Levels and total-covered YoY are unchanged. (4) Region pages say "Upper Peninsula", not "Upper Peninsula County" (`_display_name`).
 

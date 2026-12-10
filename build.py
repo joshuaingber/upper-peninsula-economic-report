@@ -1128,10 +1128,10 @@ from components.employment_treemap import METHODOLOGY_NOTE as _EMPLOYMENT_TREEMA
 EMPLOYMENT_TREEMAP_NOTE = f'<p class="source"><em>{_EMPLOYMENT_TREEMAP_TEXT}</em></p>'
 
 
-# Builds the Firm Openings & Closings section for one county: a narrative, the
+# Builds the Change in Business Establishments section for one county: a narrative, the
 # quarterly establishment-change chart, and a data table. Returns (html, figures).
 def build_firm_formation(county_df, county_name, county_id, heading_level=2):
-    """Firm Openings & Closings — quarterly establishment churn (industry-level decomposition).
+    """Change in Business Establishments — quarterly establishment churn (industry-level decomposition).
 
     Gets the per-quarter additions, subtractions, and net from
     get_firm_formation_data. It also tries to load the U.S. national
@@ -1143,13 +1143,14 @@ def build_firm_formation(county_df, county_name, county_id, heading_level=2):
     message section and an empty figures dict.
     """
     from components.firm_formation import build_figure as firm_formation_fig
+    from components.firm_formation import SECTION_TITLE, narrative as firm_formation_narrative
     from data.clean import get_firm_formation_data, get_national_qoq_pct
     from data.fetch import fetch_national_data
 
     h, _h = f"h{heading_level}", f"/h{heading_level}"
     plot_data = get_firm_formation_data(county_df)
     if plot_data.empty:
-        return f'<div class="section"><{h}>Firm Openings &amp; Closings<{_h}><p>Not enough establishment data to compute quarterly churn.</p></div>', {}
+        return f'<div class="section"><{h}>{_html.escape(SECTION_TITLE)}<{_h}><p>Not enough establishment data to compute quarterly churn.</p></div>', {}
 
     # National benchmark — graceful fallback to 3-trace chart if the fetch fails.
     try:
@@ -1166,26 +1167,20 @@ def build_firm_formation(county_df, county_name, county_id, heading_level=2):
     except Exception:
         county_prev_estabs = None
 
-    latest = plot_data.iloc[-1]
-    direction = "expanded" if latest["net"] > 0 else ("contracted" if latest["net"] < 0 else "held flat")
-    narrative = (
-        f"In the most recent quarter ({latest['year_qtr']}), the county's "
-        f"establishment count {direction} by {abs(int(latest['net'])):,} firms — "
-        f"the net of {int(latest['additions']):,} added across growing industries "
-        f"and {int(abs(latest['subtractions'])):,} lost across shrinking ones."
-    )
+    narrative = _html.escape(firm_formation_narrative(plot_data.iloc[-1]))
 
     fig = firm_formation_fig(plot_data, national_pct, county_prev_estabs)
     div_id = f"{county_id}-firm-formation"
     figures = {div_id: _fig_json(fig)}
 
     aria = (
-        f"Bar chart of quarterly establishment additions and losses in "
-        f"{_display_name(county_name)}, with a net-change line overlay."
+        f"Bar chart of quarterly change in private business establishments in "
+        f"{_display_name(county_name)}: gross gains in industries that grew, "
+        f"gross losses in industries that shrank, and a net-change line."
     )
     table = _data_table_html(
-        f"{_display_name(county_name)} — quarterly establishment additions, losses, and net change",
-        ["Quarter", "Establishments Added", "Establishments Lost", "Net Change"],
+        f"{_display_name(county_name)} — quarterly change in private business establishments",
+        ["Quarter", "Gross Gains (industries that grew)", "Gross Losses (industries that shrank)", "Net Change (all private establishments)"],
         [
             (
                 r["year_qtr"],
@@ -1198,7 +1193,7 @@ def build_firm_formation(county_df, county_name, county_id, heading_level=2):
     )
 
     html = (
-        f'<div class="section"><{h}>Firm Openings &amp; Closings<{_h}>'
+        f'<div class="section"><{h}>{_html.escape(SECTION_TITLE)}<{_h}>'
         f'<figure class="chart-figure"><figcaption>{narrative}</figcaption>'
         f"{_chart_div(div_id, aria)}</figure>{table}{SOURCE}{FIRM_FORMATION_NOTE}</div>"
     )
@@ -1443,6 +1438,12 @@ def build_ai_risk_score(mit_ai_risk_merged_df, county_name, county_id, heading_l
 # index.html and the standalone embeds loop over this list.
 # (slug, builder) pairs — the slug is used as the embed filename under
 # docs/embeds/<county>/<slug>.html.
+# Embed page titles that shouldn't come from the slug. The slug (and so the
+# iframe URL) stays fixed; only the visible <title>/<h1> changes.
+EMBED_TITLE_OVERRIDES = {
+    "firm-formation": "Change in Business Establishments",
+}
+
 SECTION_BUILDERS = [
     ("trends", build_trends),
     ("housing-median-value", build_housing_trends),
@@ -1751,7 +1752,8 @@ def write_embeds(df, housing_df, mit_ai_risk_merged_df=None):
         county_dir.mkdir(parents=True, exist_ok=True)
         for slug, builder in section_builders:
             section_html, section_figs = builder(county_df, county_name, county_id)
-            title = f"{_display_name(county_name)} — {slug.replace('-', ' ').title()}"
+            section_label = EMBED_TITLE_OVERRIDES.get(slug, slug.replace('-', ' ').title())
+            title = f"{_display_name(county_name)} — {section_label}"
             (county_dir / f"{slug}.html").write_text(
                 wrap_as_embed(section_html, section_figs, title),
                 encoding="utf-8",

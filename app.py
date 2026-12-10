@@ -421,7 +421,7 @@ def _render_county_tab(county_df: pd.DataFrame, county_name: str, housing_df: pd
     st.divider()
     render_growth_quadrant(county_df)
 
-    # Firm Openings & Closings
+    # Change in Business Establishments
     st.divider()
     render_firm_formation(county_df)
 

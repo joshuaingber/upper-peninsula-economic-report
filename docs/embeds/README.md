@@ -54,7 +54,7 @@ Each county has the same six chart sections. Replace `<county>` with one of `mar
 | Workforce Composition (treemap) | `<county>/workforce-composition.html` | 600 px | 600 px |
 | AI Vulnerability by Sector (weighted histogram) | `<county>/ai-risk-score.html` | 600 px | 600 px |
 | Industry Landscape (growth quadrant) | `<county>/industry-landscape.html` | 700 px | 600 px |
-| Firm Openings & Closings | `<county>/firm-formation.html` | 600 px | 600 px |
+| Change in Business Establishments | `<county>/firm-formation.html` | 600 px | 600 px |
 
 **Heights are starting values** — each embed posts its actual rendered height to the parent page via
 `postMessage`, and the listener snippet below replaces the initial height attribute as soon as the
