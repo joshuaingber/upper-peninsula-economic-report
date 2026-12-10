@@ -1,5 +1,5 @@
 """
-Firm Openings & Closings — quarterly establishment churn aggregated from
+Change in Business Establishments — quarterly establishment churn aggregated from
 industry-level QoQ deltas. Industries adding establishments stack above zero;
 industries losing establishments stack below; the sum equals the county's net
 QoQ change in establishment count. A dashed gold line overlays the U.S. national
@@ -20,18 +20,46 @@ from utils.narratives import source_citation
 
 
 METHODOLOGY_NOTE = (
+    "These bars are not counts of businesses opened or closed, and they should "
+    "not be added up across quarters. QCEW counts establishments (worksites with "
+    "employees covered by unemployment insurance), not firms, and BLS does not "
+    "publish county-level openings and closings. A change in the count can also "
+    "come from an industry reclassification, a change in how a multi-site "
+    "employer reports, or an employer that stops filing. Use the dark net line "
+    "for the overall change. "
     "Each blue bar sums the QoQ establishment growth across industries that "
-    "gained firms; the red bar sums the loss across industries that shed firms. "
+    "gained establishments; the red bar sums the loss across industries that lost them. "
     "The dark line shows the county's BLS-published private establishment net "
     "change (own_code=5, agglvl=71) — it does not equal the sum of the bars "
     "because BLS suppresses small-cell industries from the per-sector view. The "
     "dashed gold benchmark is U.S. private-sector QoQ growth rescaled to the "
     "county's private establishment base — like-for-like with the bars. "
     "Trailing quarters with no benchmark mean the national figure hasn't been "
-    "published yet. Q1 typically shows a large negative pattern across counties "
-    "due to year-end reporting cycles in QCEW. This is not true gross firm "
-    "openings and closings — BLS does not publish those at the county level."
+    "published yet. Q1 can show large drops across counties "
+    "due to year-end reporting cycles in QCEW."
 )
+
+
+SECTION_TITLE = "Change in Business Establishments"
+
+
+def narrative(latest) -> str:
+    """One-sentence summary of the latest quarter, worded as net change in
+    establishments (not firm openings/closings)."""
+    net = int(latest["net"])
+    if net > 0:
+        verb = f"rose by {net:,}"
+    elif net < 0:
+        verb = f"fell by {abs(net):,}"
+    else:
+        verb = "held flat"
+    return (
+        f"In the most recent quarter ({latest['year_qtr']}), the county's count "
+        f"of private business establishments {verb}. Gross gains in industries "
+        f"that grew ({int(latest['additions']):,}) and gross losses in industries "
+        f"that shrank ({int(abs(latest['subtractions'])):,}) are not openings and "
+        f"closings, and they should not be summed across quarters."
+    )
 
 
 def build_figure(
@@ -45,24 +73,24 @@ def build_figure(
     fig = go.Figure()
     fig.add_trace(go.Bar(
         x=x, y=plot_data["additions"],
-        name="Industries adding establishments",
+        name="Gross gains, industries that grew",
         marker_color=FAU_BLUE,
-        hovertemplate="%{x}<br>Adding: +%{y:,.0f} establishments<extra></extra>",
+        hovertemplate="%{x}<br>Gross gains (industries that grew): +%{y:,.0f} establishments<extra></extra>",
     ))
     fig.add_trace(go.Bar(
         x=x, y=plot_data["subtractions"],
-        name="Industries losing establishments",
+        name="Gross losses, industries that shrank",
         marker_color=FAU_RED,
-        hovertemplate="%{x}<br>Losing: %{y:,.0f} establishments<extra></extra>",
+        hovertemplate="%{x}<br>Gross losses (industries that shrank): %{y:,.0f} establishments<extra></extra>",
     ))
     fig.add_trace(go.Scatter(
         x=x, y=plot_data["net"],
         mode="lines+markers",
-        name="County net (BLS-published, private)",
+        name="Net change, all private establishments",
         line=dict(color=FAU_DARK_GRAY, width=2),
         marker=dict(size=5, color=FAU_DARK_GRAY,
                     line=dict(width=1, color="white")),
-        hovertemplate="%{x}<br>County net: %{y:+,.0f} establishments<extra></extra>",
+        hovertemplate="%{x}<br>Net change: %{y:+,.0f} establishments<extra></extra>",
     ))
 
     # Optional national benchmark trace: U.S. QoQ pct rescaled to county scale.
@@ -145,7 +173,7 @@ def render(df: pd.DataFrame):
     """Quarterly establishment churn with U.S. national benchmark overlay."""
     import streamlit as st
 
-    st.header("Firm Openings & Closings")
+    st.header(SECTION_TITLE)
 
     plot_data = get_firm_formation_data(df)
     if plot_data.empty:
@@ -154,15 +182,7 @@ def render(df: pd.DataFrame):
 
     national_pct, county_prev_estabs = _load_national_benchmark(df)
 
-    latest = plot_data.iloc[-1]
-    direction = "expanded" if latest["net"] > 0 else ("contracted" if latest["net"] < 0 else "held flat")
-    parts = [
-        f"In the most recent quarter ({latest['year_qtr']}), the county's "
-        f"establishment count {direction} by {abs(int(latest['net'])):,} firms — "
-        f"the net of {int(latest['additions']):,} added across growing industries "
-        f"and {int(abs(latest['subtractions'])):,} lost across shrinking ones."
-    ]
-    st.markdown("".join(parts))
+    st.markdown(narrative(plot_data.iloc[-1]))
 
     fig = build_figure(plot_data, national_pct, county_prev_estabs)
     st.plotly_chart(fig, use_container_width=True)
